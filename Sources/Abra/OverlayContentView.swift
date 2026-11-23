@@ -9,13 +9,13 @@ final class OverlayContentView: NSView {
     private static let headerGap: CGFloat = 12
     private static let cornerRadius: CGFloat = 16
 
-    let gridContainer: NSView
+    let gridView: GridView
 
     init(visibleFrame: CGRect, header: HeaderContent, onClose: @escaping () -> Void) {
         let innerWidth = Self.width - 2 * Self.padding
         let gridHeight = ScreenGeometry.gridHeight(forWidth: innerWidth, visibleFrame: visibleFrame)
         let gridTop = Self.padding + Self.headerHeight + Self.headerGap
-        gridContainer = NSView(frame: NSRect(x: Self.padding, y: gridTop, width: innerWidth, height: gridHeight))
+        gridView = GridView(frame: NSRect(x: Self.padding, y: gridTop, width: innerWidth, height: gridHeight))
         super.init(frame: NSRect(x: 0, y: 0, width: Self.width, height: gridTop + gridHeight + Self.padding))
 
         appearance = NSAppearance(named: .darkAqua)
@@ -33,7 +33,7 @@ final class OverlayContentView: NSView {
 
         let headerFrame = NSRect(x: Self.padding, y: Self.padding, width: innerWidth, height: Self.headerHeight)
         addSubview(HeaderView(frame: headerFrame, content: header, onClose: onClose))
-        addSubview(gridContainer)
+        addSubview(gridView)
     }
 
     @available(*, unavailable)

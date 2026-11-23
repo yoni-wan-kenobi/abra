@@ -23,6 +23,8 @@ final class OverlayController {
             let content = OverlayContentView(visibleFrame: screen.visibleFrame, header: header) { [weak self] in
                 self?.close()
             }
+            content.gridView.isEnabled = isTrusted && target?.window != nil
+            content.gridView.onSelect = { [weak self] _ in self?.close() }
             let panel = OverlayPanel(screen: screen, content: content)
             panel.onKey = { [weak self] event in self?.handleKey(event) ?? false }
             panel.orderFrontRegardless()
