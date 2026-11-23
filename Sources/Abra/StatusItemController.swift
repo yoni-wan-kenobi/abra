@@ -1,6 +1,6 @@
 import AppKit
 
-/// Menu bar icon. Left click calls `onToggle`; right click shows a Quit menu.
+/// Menu bar icon. Left click calls `onToggle`; right click or Control-click shows a Quit menu.
 final class StatusItemController: NSObject {
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private let onToggle: () -> Void
@@ -16,16 +16,22 @@ final class StatusItemController: NSObject {
     }
 
     @objc private func clicked() {
-        if NSApp.currentEvent?.type == .rightMouseUp {
-            let menu = NSMenu()
-            menu.addItem(withTitle: "Quit Abra", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
-            // A permanently attached menu would also open on left click.
-            statusItem.menu = menu
-            statusItem.button?.performClick(nil)
-            statusItem.menu = nil
+        let event = NSApp.currentEvent
+        let isControlClick = event?.type == .leftMouseUp && event?.modifierFlags.contains(.control) == true
+        if event?.type == .rightMouseUp || isControlClick {
+            showQuitMenu()
         } else {
             onToggle()
         }
+    }
+
+    private func showQuitMenu() {
+        guard let button = statusItem.button else { return }
+        let menu = NSMenu()
+        menu.addItem(withTitle: "Quit Abra", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
+        // Popped up per click: a menu attached to the status item would also open on left click.
+        // The button is flipped, so maxY is its bottom edge.
+        menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.maxY), in: button)
     }
 
     private static func makeIcon() -> NSImage {
