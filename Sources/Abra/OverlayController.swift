@@ -74,9 +74,13 @@ final class OverlayController {
     func snap(_ rect: GridRect, on screen: NSScreen) {
         guard let target, target.window != nil else { return }
         close()
-        let cocoa = ScreenGeometry.snapFrame(for: rect, in: screen.visibleFrame)
-        let ax = ScreenGeometry.axFrame(fromCocoa: cocoa, primaryScreenHeight: NSScreen.screens[0].frame.height)
-        target.move(toAX: ax) { target.focus() }
+        let frame = { () -> CGRect? in
+            // The screen list can be briefly empty, for example while a laptop lid closes.
+            guard let primaryScreen = NSScreen.screens.first else { return nil }
+            let cocoa = ScreenGeometry.snapFrame(for: rect, in: screen.visibleFrame)
+            return ScreenGeometry.axFrame(fromCocoa: cocoa, primaryScreenHeight: primaryScreen.frame.height)
+        }
+        target.move(toAX: frame) { target.focus() }
     }
 
     func toggle() {

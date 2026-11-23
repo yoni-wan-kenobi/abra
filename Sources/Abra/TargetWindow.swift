@@ -44,21 +44,23 @@ extension TargetWindow {
     private static let fullScreenAttribute = "AXFullScreen"
     private static let enhancedUIAttribute = "AXEnhancedUserInterface"
 
-    /// Moves and resizes the window to `frame` (Accessibility coordinates), taking it out of full screen first.
-    /// AX errors are ignored. `completion` always runs, on the main queue.
-    func move(toAX frame: CGRect, completion: @escaping () -> Void) {
+    /// Moves and resizes the window to the frame `frame` returns (Accessibility coordinates), taking it out of
+    /// full screen first. `frame` runs on the main queue right before the move, since leaving full screen can
+    /// change the screen's visible area; nil leaves the window where it is. AX errors are ignored.
+    /// `completion` always runs, on the main queue.
+    func move(toAX frame: @escaping () -> CGRect?, completion: @escaping () -> Void) {
         guard let window else {
             DispatchQueue.main.async(execute: completion)
             return
         }
         guard Self.attribute(Self.fullScreenAttribute, of: window) as? Bool == true else {
-            setFrame(frame, of: window)
+            if let frame = frame() { setFrame(frame, of: window) }
             DispatchQueue.main.async(execute: completion)
             return
         }
         AXUIElementSetAttributeValue(window, Self.fullScreenAttribute as CFString, kCFBooleanFalse)
         Self.waitForFullScreenExit(of: window, until: .now() + 2) {
-            setFrame(frame, of: window)
+            if let frame = frame() { setFrame(frame, of: window) }
             completion()
         }
     }
