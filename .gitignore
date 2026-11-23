@@ -1,0 +1,6 @@
+.build/
+build/
+.scratch/
+.superpowers/
+*.p12
+.DS_Store
