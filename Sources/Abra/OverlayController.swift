@@ -17,23 +17,34 @@ final class OverlayController {
         guard !isOpen, !screens.isEmpty else { return }
 
         let isTrusted = Permissions.isTrusted(prompt: false)
-        target = isTrusted ? TargetWindow.captureFrontmost() : nil
-        let header = HeaderContent.make(isTrusted: isTrusted, target: target)
+        // Read before any panel shows, so it is the app that was in front when the shortcut was pressed.
+        let app = isTrusted ? TargetWindow.frontmostApp() : nil
 
-        panels = screens.map { screen in
-            let content = OverlayContentView(visibleFrame: screen.visibleFrame, header: header) { [weak self] in
+        let contents = screens.map { screen in
+            let content = OverlayContentView(visibleFrame: screen.visibleFrame) { [weak self] in
                 self?.close(refocus: true)
             }
-            content.gridView.isEnabled = isTrusted && target?.window != nil
             content.gridView.onSelect = { [weak self] rect in self?.snap(rect, on: screen) }
+            return content
+        }
+        panels = zip(screens, contents).map { screen, content in
             let panel = OverlayPanel(screen: screen, content: content)
             panel.onKey = { [weak self] event in self?.handleKey(event) ?? false }
             panel.orderFrontRegardless()
             return panel
         }
 
+        // Key before the AX reads below, which can take most of a second with a slow app. Keys typed meanwhile
+        // then wait in Abra's queue until the target is known, instead of reaching that app.
         if let index = Self.screenIndexUnderMouse(in: screens) {
             panels[index].makeKey()
+        }
+
+        target = app.map(TargetWindow.capture)
+        let header = HeaderContent.make(isTrusted: isTrusted, target: target)
+        for content in contents {
+            content.setHeader(header)
+            content.gridView.isEnabled = isTrusted && target?.window != nil
         }
 
         mouseMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]) {

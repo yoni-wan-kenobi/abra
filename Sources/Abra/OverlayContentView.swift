@@ -10,8 +10,10 @@ final class OverlayContentView: NSView {
     private static let cornerRadius: CGFloat = 16
 
     let gridView: GridView
+    private let onClose: () -> Void
 
-    init(visibleFrame: CGRect, header: HeaderContent, onClose: @escaping () -> Void) {
+    init(visibleFrame: CGRect, onClose: @escaping () -> Void) {
+        self.onClose = onClose
         let innerWidth = Self.width - 2 * Self.padding
         let gridHeight = ScreenGeometry.gridHeight(forWidth: innerWidth, visibleFrame: visibleFrame)
         let gridTop = Self.padding + Self.headerHeight + Self.headerGap
@@ -30,14 +32,17 @@ final class OverlayContentView: NSView {
         background.state = .active
         background.maskImage = Self.roundedMask(radius: Self.cornerRadius)
         addSubview(background)
-
-        let headerFrame = NSRect(x: Self.padding, y: Self.padding, width: innerWidth, height: Self.headerHeight)
-        addSubview(HeaderView(frame: headerFrame, content: header, onClose: onClose))
         addSubview(gridView)
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    /// Adds the header row. Called once, when the target window is known.
+    func setHeader(_ header: HeaderContent) {
+        let frame = NSRect(x: Self.padding, y: Self.padding, width: Self.width - 2 * Self.padding, height: Self.headerHeight)
+        addSubview(HeaderView(frame: frame, content: header, onClose: onClose))
+    }
 
     override var isFlipped: Bool { true }
 

@@ -7,10 +7,15 @@ struct TargetWindow {
     let window: AXUIElement?
     let title: String
 
-    /// The frontmost app and its focused (or main) window. Nil when no app is frontmost or Abra is.
-    static func captureFrontmost() -> TargetWindow? {
+    /// The frontmost app. Nil when no app is frontmost or Abra is.
+    static func frontmostApp() -> NSRunningApplication? {
         guard let app = NSWorkspace.shared.frontmostApplication,
               app.processIdentifier != ProcessInfo.processInfo.processIdentifier else { return nil }
+        return app
+    }
+
+    /// `app` and its focused (or main) window.
+    static func capture(_ app: NSRunningApplication) -> TargetWindow {
         let appElement = applicationElement(for: app)
         let window = element(kAXFocusedWindowAttribute, of: appElement) ?? element(kAXMainWindowAttribute, of: appElement)
         // The timeout is per element, so the window needs its own.
