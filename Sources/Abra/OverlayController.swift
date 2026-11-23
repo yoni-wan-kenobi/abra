@@ -2,9 +2,10 @@ import AbraCore
 import AppKit
 import Carbon.HIToolbox
 
-/// Shows the overlay on every screen and handles every way of closing it.
+/// Shows the overlay on every screen, snaps the target window, and handles every way of closing it.
 final class OverlayController {
     private var panels: [OverlayPanel] = []
+    private var target: TargetWindow?
     private var mouseMonitor: Any?
     private var observers: [NSObjectProtocol] = []
     private var lastClose = Date.distantPast
@@ -16,23 +17,22 @@ final class OverlayController {
         guard !isOpen, !screens.isEmpty else { return }
 
         let isTrusted = Permissions.isTrusted(prompt: false)
-        let target = isTrusted ? TargetWindow.captureFrontmost() : nil
+        target = isTrusted ? TargetWindow.captureFrontmost() : nil
         let header = HeaderContent.make(isTrusted: isTrusted, target: target)
 
         panels = screens.map { screen in
             let content = OverlayContentView(visibleFrame: screen.visibleFrame, header: header) { [weak self] in
-                self?.close()
+                self?.close(refocus: true)
             }
             content.gridView.isEnabled = isTrusted && target?.window != nil
-            content.gridView.onSelect = { [weak self] _ in self?.close() }
+            content.gridView.onSelect = { [weak self] rect in self?.snap(rect, on: screen) }
             let panel = OverlayPanel(screen: screen, content: content)
             panel.onKey = { [weak self] event in self?.handleKey(event) ?? false }
             panel.orderFrontRegardless()
             return panel
         }
 
-        let mouseScreen = ScreenGeometry.screenIndex(containing: NSEvent.mouseLocation, in: screens.map(\.frame))
-        if let index = mouseScreen ?? screens.firstIndex(where: { $0.frame == NSScreen.main?.frame }) {
+        if let index = Self.screenIndexUnderMouse(in: screens) {
             panels[index].makeKey()
         }
 
@@ -53,7 +53,8 @@ final class OverlayController {
         )
     }
 
-    func close() {
+    /// Hides the overlay. `refocus` gives focus back to the target window, for when the user didn't pick something else.
+    func close(refocus: Bool = false) {
         guard isOpen else { return }
         observers.forEach { NotificationCenter.default.removeObserver($0) }
         observers = []
@@ -65,11 +66,22 @@ final class OverlayController {
         lastClose = Date()
         // close() can run inside one of these panels' own event handling (Esc, ✕), so free them after it returns.
         DispatchQueue.main.async { withExtendedLifetime(closing) {} }
+        if refocus { target?.focus() }
+        target = nil
+    }
+
+    /// Closes the overlay and moves the target window to `rect` on `screen`. Does nothing without a target window.
+    func snap(_ rect: GridRect, on screen: NSScreen) {
+        guard let target, target.window != nil else { return }
+        close()
+        let cocoa = ScreenGeometry.snapFrame(for: rect, in: screen.visibleFrame)
+        let ax = ScreenGeometry.axFrame(fromCocoa: cocoa, primaryScreenHeight: NSScreen.screens[0].frame.height)
+        target.move(toAX: ax) { target.focus() }
     }
 
     func toggle() {
         if isOpen {
-            close()
+            close(refocus: true)
             return
         }
         // A click on the menu bar icon can close the overlay through resign-key just before it lands here.
@@ -85,9 +97,19 @@ final class OverlayController {
 
     private func handleKey(_ event: NSEvent) -> Bool {
         if event.keyCode == UInt16(kVK_Escape) {
-            close()
+            close(refocus: true)
             return true
         }
-        return Preset(keyCode: event.keyCode) != nil
+        guard let preset = Preset(keyCode: event.keyCode) else { return false }
+        let screens = NSScreen.screens
+        if let index = Self.screenIndexUnderMouse(in: screens) {
+            snap(preset.gridRect, on: screens[index])
+        }
+        return true
+    }
+
+    private static func screenIndexUnderMouse(in screens: [NSScreen]) -> Int? {
+        ScreenGeometry.screenIndex(containing: NSEvent.mouseLocation, in: screens.map(\.frame))
+            ?? screens.firstIndex(where: { $0.frame == NSScreen.main?.frame })
     }
 }
