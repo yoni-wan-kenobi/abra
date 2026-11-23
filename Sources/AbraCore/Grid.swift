@@ -45,3 +45,17 @@ public struct GridRect: Equatable, Sendable {
         )
     }
 }
+
+extension GridRect {
+    /// The drawing rect inside top-left-origin `bounds`, with `gap` between cells.
+    public func viewRect(in bounds: CGRect, gap: CGFloat) -> CGRect {
+        let n = CGFloat(Grid.size)
+        let cellWidth = (bounds.width - gap * (n - 1)) / n
+        let cellHeight = (bounds.height - gap * (n - 1)) / n
+        let x = bounds.minX + CGFloat(columns.lowerBound) * (cellWidth + gap)
+        let y = bounds.minY + CGFloat(rows.lowerBound) * (cellHeight + gap)
+        let width = CGFloat(columns.count) * cellWidth + CGFloat(columns.count - 1) * gap
+        let height = CGFloat(rows.count) * cellHeight + CGFloat(rows.count - 1) * gap
+        return CGRect(x: x, y: y, width: width, height: height)
+    }
+}
