@@ -1,10 +1,10 @@
 import Carbon.HIToolbox
 import Foundation
 
+/// The shortcut that opens the overlay: ⌘D.
 enum AbraShortcut {
-    // ⌥⌘D while Divvy is still in use; switch `modifiers` to `cmdKey` alone at switch-over.
-    static let keyCode: UInt32 = 2
-    static let modifiers = UInt32(cmdKey | optionKey)
+    static let keyCode = UInt32(kVK_ANSI_D)
+    static let modifiers = UInt32(cmdKey)
 }
 
 /// A system-wide hotkey. Calls `handler` on the main thread and unregisters in `deinit`.
