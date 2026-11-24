@@ -3,8 +3,24 @@ import Testing
 @testable import AbraCore
 
 struct ScreenGeometryTests {
-    private func frame(_ preset: Preset, in visible: CGRect) -> CGRect {
-        ScreenGeometry.snapFrame(for: preset.gridRect, in: visible)
+    private enum Span {
+        case full, leftHalf, rightHalf, leftThird, rightTwoThirds, middleThird, rightThird
+
+        var columns: ClosedRange<Int> {
+            switch self {
+            case .full: 0...5
+            case .leftHalf: 0...2
+            case .rightHalf: 3...5
+            case .leftThird: 0...1
+            case .rightTwoThirds: 2...5
+            case .middleThird: 2...3
+            case .rightThird: 4...5
+            }
+        }
+    }
+
+    private func frame(_ span: Span, in visible: CGRect) -> CGRect {
+        ScreenGeometry.snapFrame(for: GridRect(columns: span.columns, rows: 0...5), grid: .standard, in: visible)
     }
 
     @Test func presetFramesOnSimpleScreen() {
@@ -33,7 +49,14 @@ struct ScreenGeometryTests {
     @Test func rowsCountFromTheTop() {
         let v = CGRect(x: 0, y: 0, width: 1200, height: 600)
         let rect = GridRect(columns: 0...5, rows: 0...2)
-        #expect(ScreenGeometry.snapFrame(for: rect, in: v) == CGRect(x: 0, y: 300, width: 1200, height: 300))
+        #expect(ScreenGeometry.snapFrame(for: rect, grid: .standard, in: v) == CGRect(x: 0, y: 300, width: 1200, height: 300))
+    }
+
+    @Test func unevenGridUsesColumnsAndRowsSeparately() {
+        let v = CGRect(x: 0, y: 0, width: 1600, height: 900)
+        let topLeftQuarter = GridRect(columns: 0...1, rows: 0...0)
+        let frame = ScreenGeometry.snapFrame(for: topLeftQuarter, grid: GridSize(columns: 4, rows: 2), in: v)
+        #expect(frame == CGRect(x: 0, y: 450, width: 800, height: 450))
     }
 
     @Test func offsetScreenWithDockAndMenuBar() {

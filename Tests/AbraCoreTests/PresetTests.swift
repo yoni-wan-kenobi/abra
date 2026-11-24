@@ -2,35 +2,18 @@ import Testing
 @testable import AbraCore
 
 struct PresetTests {
-    @Test func keyCodesMapToPresets() {
-        #expect(Preset(keyCode: 1) == .full)
-        #expect(Preset(keyCode: 12) == .leftHalf)
-        #expect(Preset(keyCode: 13) == .rightHalf)
-        #expect(Preset(keyCode: 18) == .leftThird)
-        #expect(Preset(keyCode: 19) == .rightTwoThirds)
-        #expect(Preset(keyCode: 20) == .middleThird)
-        #expect(Preset(keyCode: 21) == .rightThird)
-    }
-
-    @Test func otherKeysMapToNothing() {
-        for keyCode: UInt16 in [0, 2, 53, 83] {
-            #expect(Preset(keyCode: keyCode) == nil)
+    @Test func defaultsMatchTheV1Shortcuts() {
+        let presets = Preset.defaults()
+        #expect(presets.map(\.keyCode) == [1, 12, 13, 18, 19, 20, 21])
+        #expect(presets.map(\.area.columns) == [0...5, 0...2, 3...5, 0...1, 2...5, 2...3, 4...5])
+        for preset in presets {
+            #expect(preset.grid == .standard)
+            #expect(preset.area.rows == 0...5)
         }
     }
 
-    @Test func presetColumns() {
-        #expect(Preset.full.gridRect.columns == 0...5)
-        #expect(Preset.leftHalf.gridRect.columns == 0...2)
-        #expect(Preset.rightHalf.gridRect.columns == 3...5)
-        #expect(Preset.leftThird.gridRect.columns == 0...1)
-        #expect(Preset.rightTwoThirds.gridRect.columns == 2...5)
-        #expect(Preset.middleThird.gridRect.columns == 2...3)
-        #expect(Preset.rightThird.gridRect.columns == 4...5)
-    }
-
-    @Test func presetsAreFullHeight() {
-        for preset in Preset.allCases {
-            #expect(preset.gridRect.rows == 0...5)
-        }
+    @Test func areaIsClampedToTheGrid() {
+        let preset = Preset(grid: GridSize(columns: 2, rows: 2), area: GridRect(columns: 0...5, rows: 0...5), keyCode: nil)
+        #expect(preset.area == GridRect(columns: 0...1, rows: 0...1))
     }
 }

@@ -1,13 +1,24 @@
 import AbraCore
 import AppKit
 
-/// The 6x6 grid. Click and drag to select a block of cells; releasing reports it through `onSelect`.
+/// A grid of cells. Click and drag to select a block of cells; releasing reports it through `onSelect`.
 final class GridView: NSView {
-    private static let gap: CGFloat = 4
     private static let cellRadius: CGFloat = 5
     private static let selectionRadius: CGFloat = 7
 
     var onSelect: ((GridRect) -> Void)?
+
+    var size: GridSize {
+        didSet {
+            guard size != oldValue else { return }
+            hovered = nil
+            dragStart = nil
+            needsDisplay = true
+        }
+    }
+
+    /// The highlighted block. Set it to show an existing area; a drag replaces it.
+    var selection: GridRect? { didSet { needsDisplay = true } }
 
     var isEnabled = true {
         didSet {
@@ -19,8 +30,15 @@ final class GridView: NSView {
     }
 
     private var hovered: GridCell? { didSet { needsDisplay = true } }
-    private var selection: GridRect? { didSet { needsDisplay = true } }
     private var dragStart: GridCell?
+
+    init(frame: NSRect, size: GridSize) {
+        self.size = size
+        super.init(frame: frame)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
     override var isFlipped: Bool { true }
 
@@ -37,20 +55,22 @@ final class GridView: NSView {
         ))
     }
 
+    /// Dense grids get thinner gaps so their cells stay cell-shaped.
+    private var gap: CGFloat { max(size.columns, size.rows) > 8 ? 2 : 4 }
+
     override func draw(_ dirtyRect: NSRect) {
-        for row in 0..<Grid.size {
-            for column in 0..<Grid.size {
+        for row in 0..<size.rows {
+            for column in 0..<size.columns {
                 let cell = GridCell(column: column, row: row)
                 let isHovered = cell == hovered && dragStart == nil
                 Theme.text.withAlphaComponent(isHovered ? 0.18 : 0.07).setFill()
-                let rect = GridRect(columns: column...column, rows: row...row).viewRect(in: bounds, gap: Self.gap)
-                NSBezierPath(roundedRect: rect, xRadius: Self.cellRadius, yRadius: Self.cellRadius).fill()
+                let rect = GridRect(columns: column...column, rows: row...row).viewRect(in: bounds, gap: gap, size: size)
+                Self.roundedRect(rect, radius: min(Self.cellRadius, rect.height * 0.3, rect.width * 0.3)).fill()
             }
         }
 
         guard let selection else { return }
-        let rect = selection.viewRect(in: bounds, gap: Self.gap)
-        let shape = NSBezierPath(roundedRect: rect, xRadius: Self.selectionRadius, yRadius: Self.selectionRadius)
+        let shape = Self.roundedRect(selection.viewRect(in: bounds, gap: gap, size: size), radius: Self.selectionRadius)
         Theme.gold.setFill()
         shape.fill()
 
@@ -92,6 +112,12 @@ final class GridView: NSView {
     }
 
     private func cell(for event: NSEvent) -> GridCell {
-        GridCell.at(convert(event.locationInWindow, from: nil), in: bounds)
+        GridCell.at(convert(event.locationInWindow, from: nil), in: bounds, size: size)
+    }
+
+    /// Small cells on a dense grid would otherwise get corners larger than half their size.
+    private static func roundedRect(_ rect: CGRect, radius: CGFloat) -> NSBezierPath {
+        let r = min(radius, rect.width / 2, rect.height / 2)
+        return NSBezierPath(roundedRect: rect, xRadius: r, yRadius: r)
     }
 }

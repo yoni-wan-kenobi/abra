@@ -4,6 +4,7 @@ import Carbon.HIToolbox
 
 /// Shows the overlay on every screen, snaps the target window, and handles every way of closing it.
 final class OverlayController {
+    private let store: SettingsStore
     private var panels: [OverlayPanel] = []
     private var target: TargetWindow?
     private var mouseMonitor: Any?
@@ -11,6 +12,10 @@ final class OverlayController {
     private var lastClose = Date.distantPast
 
     var isOpen: Bool { !panels.isEmpty }
+
+    init(store: SettingsStore) {
+        self.store = store
+    }
 
     func open() {
         let screens = NSScreen.screens
@@ -20,11 +25,12 @@ final class OverlayController {
         // Read before any panel shows, so it is the app that was in front when the shortcut was pressed.
         let app = isTrusted ? TargetWindow.frontmostApp() : nil
 
+        let grid = store.settings.overlayGrid
         let contents = screens.map { screen in
-            let content = OverlayContentView(visibleFrame: screen.visibleFrame) { [weak self] in
+            let content = OverlayContentView(visibleFrame: screen.visibleFrame, gridSize: grid) { [weak self] in
                 self?.close(refocus: true)
             }
-            content.gridView.onSelect = { [weak self] rect in self?.snap(rect, on: screen) }
+            content.gridView.onSelect = { [weak self] rect in self?.snap(rect, grid: grid, on: screen) }
             return content
         }
         panels = zip(screens, contents).map { screen, content in
@@ -81,14 +87,14 @@ final class OverlayController {
         target = nil
     }
 
-    /// Closes the overlay and moves the target window to `rect` on `screen`. Does nothing without a target window.
-    func snap(_ rect: GridRect, on screen: NSScreen) {
+    /// Closes the overlay and moves the target window to `rect` of `grid` on `screen`. Does nothing without a target window.
+    func snap(_ rect: GridRect, grid: GridSize, on screen: NSScreen) {
         guard let target, target.window != nil else { return }
         close()
         let frame = { () -> CGRect? in
             // The screen list can be briefly empty, for example while a laptop lid closes.
             guard let primaryScreen = NSScreen.screens.first else { return nil }
-            let cocoa = ScreenGeometry.snapFrame(for: rect, in: screen.visibleFrame)
+            let cocoa = ScreenGeometry.snapFrame(for: rect, grid: grid, in: screen.visibleFrame)
             return ScreenGeometry.axFrame(fromCocoa: cocoa, primaryScreenHeight: primaryScreen.frame.height)
         }
         target.move(toAX: frame) { target.focus() }
@@ -115,10 +121,10 @@ final class OverlayController {
             close(refocus: true)
             return true
         }
-        guard let preset = Preset(keyCode: event.keyCode) else { return false }
+        guard let preset = store.settings.preset(forKeyCode: event.keyCode) else { return false }
         let screens = NSScreen.screens
         if let index = Self.screenIndexUnderMouse(in: screens) {
-            snap(preset.gridRect, on: screens[index])
+            snap(preset.area, grid: preset.grid, on: screens[index])
         }
         return true
     }

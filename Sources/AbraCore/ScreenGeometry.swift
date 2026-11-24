@@ -1,12 +1,12 @@
 import CoreGraphics
 
 public enum ScreenGeometry {
-    /// Window frame in Cocoa coordinates (bottom-left origin) for `rect` on a screen's `visibleFrame`.
-    public static func snapFrame(for rect: GridRect, in visibleFrame: CGRect) -> CGRect {
-        let n = CGFloat(Grid.size)
+    /// Window frame in Cocoa coordinates (bottom-left origin) for `rect` on a `grid` laid over a screen's `visibleFrame`.
+    public static func snapFrame(for rect: GridRect, grid: GridSize, in visibleFrame: CGRect) -> CGRect {
+        let columnCount = CGFloat(grid.columns), rowCount = CGFloat(grid.rows)
         // Each grid edge is rounded on its own so neighboring snaps share an edge with no gap or overlap.
-        func x(_ c: Int) -> CGFloat { visibleFrame.minX + (visibleFrame.width * CGFloat(c) / n).rounded() }
-        func yFromTop(_ r: Int) -> CGFloat { visibleFrame.maxY - (visibleFrame.height * CGFloat(r) / n).rounded() }
+        func x(_ c: Int) -> CGFloat { visibleFrame.minX + (visibleFrame.width * CGFloat(c) / columnCount).rounded() }
+        func yFromTop(_ r: Int) -> CGFloat { visibleFrame.maxY - (visibleFrame.height * CGFloat(r) / rowCount).rounded() }
         let left = x(rect.columns.lowerBound), right = x(rect.columns.upperBound + 1)
         let top = yFromTop(rect.rows.lowerBound), bottom = yFromTop(rect.rows.upperBound + 1)
         return CGRect(x: left, y: bottom, width: right - left, height: top - bottom)

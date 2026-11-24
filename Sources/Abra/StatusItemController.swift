@@ -1,12 +1,14 @@
 import AppKit
 
-/// Menu bar icon. Left click calls `onToggle`; right click or Control-click shows a Quit menu.
+/// Menu bar icon. Left click calls `onToggle`; right click or Control-click shows a menu with Settings and Quit.
 final class StatusItemController: NSObject {
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private let onToggle: () -> Void
+    private let onSettings: () -> Void
 
-    init(onToggle: @escaping () -> Void) {
+    init(onToggle: @escaping () -> Void, onSettings: @escaping () -> Void) {
         self.onToggle = onToggle
+        self.onSettings = onSettings
         super.init()
         guard let button = statusItem.button else { return }
         // The drawn grid icon stands in when Abra runs outside its app bundle, as with `swift run`.
@@ -20,15 +22,21 @@ final class StatusItemController: NSObject {
         let event = NSApp.currentEvent
         let isControlClick = event?.type == .leftMouseUp && event?.modifierFlags.contains(.control) == true
         if event?.type == .rightMouseUp || isControlClick {
-            showQuitMenu()
+            showMenu()
         } else {
             onToggle()
         }
     }
 
-    private func showQuitMenu() {
+    @objc private func settingsClicked() {
+        onSettings()
+    }
+
+    private func showMenu() {
         guard let button = statusItem.button else { return }
         let menu = NSMenu()
+        menu.addItem(withTitle: "Settings…", action: #selector(settingsClicked), keyEquivalent: "").target = self
+        menu.addItem(.separator())
         menu.addItem(withTitle: "Quit Abra", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
         // Popped up per click: a menu attached to the status item would also open on left click.
         // The button is flipped, so maxY is its bottom edge.
