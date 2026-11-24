@@ -44,7 +44,7 @@ final class OverlayController {
         let header = HeaderContent.make(isTrusted: isTrusted, target: target)
         for content in contents {
             content.setHeader(header)
-            content.gridView.isEnabled = isTrusted && target?.window != nil
+            content.isGridEnabled = isTrusted && target?.window != nil
         }
 
         mouseMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]) {

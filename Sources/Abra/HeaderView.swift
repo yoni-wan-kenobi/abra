@@ -32,7 +32,7 @@ struct HeaderContent {
 /// The overlay's top row: icon, title and subtitle, and a ✕ button.
 final class HeaderView: NSView {
     private static let iconSize: CGFloat = 34
-    private static let closeSize: CGFloat = 22
+    private static let closeSize: CGFloat = 24
     private static let spacing: CGFloat = 10
 
     private let action: (() -> Void)?
@@ -61,8 +61,10 @@ final class HeaderView: NSView {
         closeButton.action = #selector(closeClicked)
         addSubview(closeButton)
 
-        let title = Self.label(content.title, font: .systemFont(ofSize: 14, weight: .semibold), color: .labelColor)
-        let subtitle = Self.label(content.subtitle, font: .systemFont(ofSize: 12), color: .secondaryLabelColor)
+        let title = Self.label(content.title, font: .systemFont(ofSize: 14, weight: .semibold), color: Theme.text)
+        // Only the clickable header (no Accessibility access) has an action, and its subtitle says what a click does.
+        let subtitleColor = content.action == nil ? Theme.mutedText : Theme.gold
+        let subtitle = Self.label(content.subtitle, font: .systemFont(ofSize: 12), color: subtitleColor)
         let textX = content.icon == nil ? 0 : Self.iconSize + Self.spacing
         let textWidth = closeButton.frame.minX - Self.spacing - textX
         let titleHeight = title.fittingSize.height
@@ -108,7 +110,7 @@ final class HeaderView: NSView {
     }
 }
 
-/// Round ✕ button that brightens on hover.
+/// Rounded-square ✕ button that brightens on hover.
 private final class CloseButton: NSButton {
     private var isHovered = false {
         didSet { updateColors() }
@@ -123,7 +125,7 @@ private final class CloseButton: NSButton {
         // Keeps keyboard focus on the panel so every key reaches `onKey`; Space would otherwise press ✕.
         refusesFirstResponder = true
         wantsLayer = true
-        layer?.cornerRadius = 11
+        layer?.cornerRadius = 7
         addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self))
         updateColors()
     }
@@ -138,7 +140,7 @@ private final class CloseButton: NSButton {
     override func mouseExited(with event: NSEvent) { isHovered = false }
 
     private func updateColors() {
-        layer?.backgroundColor = NSColor.white.withAlphaComponent(isHovered ? 0.2 : 0.1).cgColor
-        contentTintColor = isHovered ? .labelColor : .secondaryLabelColor
+        layer?.backgroundColor = Theme.text.withAlphaComponent(isHovered ? 0.2 : 0.1).cgColor
+        contentTintColor = isHovered ? Theme.text : Theme.mutedText
     }
 }

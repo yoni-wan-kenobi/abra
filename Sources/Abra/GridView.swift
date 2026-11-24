@@ -4,8 +4,8 @@ import AppKit
 /// The 6x6 grid. Click and drag to select a block of cells; releasing reports it through `onSelect`.
 final class GridView: NSView {
     private static let gap: CGFloat = 4
-    private static let cellRadius: CGFloat = 4
-    private static let selectionRadius: CGFloat = 6
+    private static let cellRadius: CGFloat = 5
+    private static let selectionRadius: CGFloat = 7
 
     var onSelect: ((GridRect) -> Void)?
 
@@ -42,7 +42,7 @@ final class GridView: NSView {
             for column in 0..<Grid.size {
                 let cell = GridCell(column: column, row: row)
                 let isHovered = cell == hovered && dragStart == nil
-                NSColor.white.withAlphaComponent(isHovered ? 0.18 : 0.08).setFill()
+                Theme.text.withAlphaComponent(isHovered ? 0.18 : 0.07).setFill()
                 let rect = GridRect(columns: column...column, rows: row...row).viewRect(in: bounds, gap: Self.gap)
                 NSBezierPath(roundedRect: rect, xRadius: Self.cellRadius, yRadius: Self.cellRadius).fill()
             }
@@ -51,13 +51,13 @@ final class GridView: NSView {
         guard let selection else { return }
         let rect = selection.viewRect(in: bounds, gap: Self.gap)
         let shape = NSBezierPath(roundedRect: rect, xRadius: Self.selectionRadius, yRadius: Self.selectionRadius)
-        NSColor.systemBlue.withAlphaComponent(0.85).setFill()
+        Theme.gold.setFill()
         shape.fill()
 
         NSGraphicsContext.saveGraphicsState()
         shape.addClip()
-        NSColor.white.withAlphaComponent(0.35).setStroke()
-        shape.lineWidth = 2
+        NSColor.white.withAlphaComponent(0.55).setStroke()
+        shape.lineWidth = 3
         shape.stroke()
         NSGraphicsContext.restoreGraphicsState()
     }
