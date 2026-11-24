@@ -9,7 +9,8 @@ final class StatusItemController: NSObject {
         self.onToggle = onToggle
         super.init()
         guard let button = statusItem.button else { return }
-        button.image = Self.makeIcon()
+        // The drawn grid icon stands in when Abra runs outside its app bundle, as with `swift run`.
+        button.image = Bundle.main.image(forResource: "MenuBarIcon") ?? Self.makeIcon()
         button.target = self
         button.action = #selector(clicked)
         button.sendAction(on: [.leftMouseUp, .rightMouseUp])
